@@ -1,5 +1,45 @@
 // Shapes of the three upstream responses, limited to the fields the panel reads.
 
+export interface ListedInnings {
+  inningsId: number;
+  runs?: number;
+  wickets?: number;
+  overs?: number;
+  isDeclared?: boolean;
+}
+
+export interface ListedMatch {
+  matchInfo: {
+    matchId: number;
+    matchDesc: string;
+    matchFormat: string;
+    state: string;
+    stateTitle?: string;
+    status: string;
+    team1: { teamId: number; teamName: string; teamSName: string };
+    team2: { teamId: number; teamName: string; teamSName: string };
+    venueInfo?: { ground: string; city: string };
+  };
+  matchScore?: {
+    team1Score?: Record<string, ListedInnings>;
+    team2Score?: Record<string, ListedInnings>;
+  };
+}
+
+export interface LiveMatchesResponse {
+  typeMatches: {
+    matchType: string;
+    seriesMatches?: {
+      seriesAdWrapper?: {
+        seriesId: number;
+        seriesName: string;
+        matches?: ListedMatch[];
+      };
+    }[];
+  }[];
+  filters?: { matchType?: string[] };
+}
+
 export interface InfoPlayer {
   id: number;
   name: string;

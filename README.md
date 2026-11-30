@@ -22,6 +22,7 @@ VITE_API_BASE=https://example.internal npm run build
 
 ## Behaviour
 
+- The homepage fetches `GET /m/matches/v1/live`, groups matches by series, and shows category and match format (Test, ODI, T20) filters, scores and status. Both filters apply together. **Refresh matches** reloads the listing. **Load** opens a match's panel; **Back to matches** returns to the homepage. Browser Back/Forward, manual match ID entry and bookmarked URLs also work. Omitted zero runs and wickets display as `0`.
 - Polls start only after the previous refresh finishes. Hiding the page cancels in-flight polls and stops the timer; returning starts them again immediately. **Pause** stops polling.
 - **Refresh till now** sends a `match-complete` event to `POST /b/insights/v1/autoevent` with `matchState: inprogress`, then reloads player ratings. The recalculation runs in the background; subsequent polls show its result.
 - **Setup PAR and Quality** sends a `match-setup` event to `POST /b/insights/v1/autoevent` for the selected match. Setup runs in the background; subsequent polls show the PAR and quality data.
