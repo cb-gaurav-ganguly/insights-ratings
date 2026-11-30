@@ -191,7 +191,7 @@ function PlayerRow({ player, showSubstitute, rating, quality, qualityUnavailable
       <td>
         <div className="player">
           <span className="player-name">
-            {player.name}
+            <a className="player-link" href={`https://www.cricbuzz.com/profiles/${player.id}/temp`}>{player.name}</a>
             {player.captain && <span className="badge badge-c" title="Captain" aria-label="Captain">C</span>}
             {player.keeper && <span className="badge badge-wk" title="Wicket-keeper" aria-label="Wicket-keeper">WK</span>}
             {showSubstitute && player.substitute && <span className="badge sub" title="Substitute" aria-label="Substitute">SUB</span>}
