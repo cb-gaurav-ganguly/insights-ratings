@@ -40,7 +40,7 @@ export default function Header({ matchId, onMatchId, paused, onTogglePause, last
   return (
     <header className="header" role="banner">
       <div className="brand">
-        <span className="logo" aria-hidden="true">◆</span>
+        <span className="logo" aria-hidden="true">IR</span>
         <div className="brand-content">
           <div className="brand-header-line">
             <h1 className="brand-title">Insights Ratings</h1>

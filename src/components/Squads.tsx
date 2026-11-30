@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { InfoPlayer, InfoResponse, InfoTeam, PlayerRating, RatingStateResponse } from "../types";
 import type { Source } from "../usePanelData";
 import { FLASH_MS, pruneExpiredFlashes, calculateFlashDelay } from "../flashUtils";
+import { selectSquadPlayers } from "../squadSelection";
 import { SourceError } from "./SourceError";
 
 type SortKey = "order" | "rating";
@@ -125,10 +126,10 @@ function TeamSquad({ team, players, qualities, changed, sort }: {
   sort: SortKey;
 }) {
   const squad = (team.playerDetails ?? []).filter((p) => !p.isSupportStaff);
-  // Playing XI, plus any substitute who has a rating entry (impact or concussion replacement).
-  const xi = squad.filter((p) => !p.substitute || players[String(p.id)]);
-  const order = new Map(xi.map((p, i) => [p.id, i]));
-  const rows = [...xi].sort((a, b) => {
+  const selected = selectSquadPlayers(squad, players);
+  const confirmedXI = squad.filter((p) => !p.substitute).length >= 11;
+  const order = new Map(selected.map((p, i) => [p.id, i]));
+  const rows = [...selected].sort((a, b) => {
     if (sort === "rating") {
       const ra = players[String(a.id)]?.rating ?? -1;
       const rb = players[String(b.id)]?.rating ?? -1;
@@ -136,7 +137,7 @@ function TeamSquad({ team, players, qualities, changed, sort }: {
     }
     return (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0);
   });
-  const rated = xi.map((p) => players[String(p.id)]?.rating).filter((r): r is number => typeof r === "number");
+  const rated = selected.map((p) => players[String(p.id)]?.rating).filter((r): r is number => typeof r === "number");
   const average = rated.length ? rated.reduce((s, r) => s + r, 0) / rated.length : undefined;
 
   return (
@@ -144,7 +145,7 @@ function TeamSquad({ team, players, qualities, changed, sort }: {
       <div className="team-squad-head">
         <h3>{team.name}</h3>
         <span className="muted small">
-          {rated.length}/{xi.length} rated{average !== undefined && ` · avg ${average.toFixed(1)}`}
+          {rated.length}/{selected.length} rated{average !== undefined && ` · avg ${average.toFixed(1)}`}
         </span>
       </div>
       <div className="table-responsive">
@@ -163,6 +164,7 @@ function TeamSquad({ team, players, qualities, changed, sort }: {
               <PlayerRow
                 key={player.id}
                 player={player}
+                showSubstitute={confirmedXI}
                 rating={players[String(player.id)]}
                 quality={qualities?.[String(player.id)]}
                 qualityUnavailable={qualities === null}
@@ -176,8 +178,9 @@ function TeamSquad({ team, players, qualities, changed, sort }: {
   );
 }
 
-function PlayerRow({ player, rating, quality, qualityUnavailable, flash }: {
+function PlayerRow({ player, showSubstitute, rating, quality, qualityUnavailable, flash }: {
   player: InfoPlayer;
+  showSubstitute: boolean;
   rating?: PlayerRating;
   quality?: number;
   qualityUnavailable: boolean;
@@ -191,7 +194,7 @@ function PlayerRow({ player, rating, quality, qualityUnavailable, flash }: {
             {player.name}
             {player.captain && <span className="badge badge-c" title="Captain" aria-label="Captain">C</span>}
             {player.keeper && <span className="badge badge-wk" title="Wicket-keeper" aria-label="Wicket-keeper">WK</span>}
-            {player.substitute && <span className="badge sub" title="Substitute" aria-label="Substitute">SUB</span>}
+            {showSubstitute && player.substitute && <span className="badge sub" title="Substitute" aria-label="Substitute">SUB</span>}
           </span>
           <span className="player-role muted">{player.role || "Player"}</span>
         </div>
@@ -228,10 +231,10 @@ export default function Squads({ info, rating, activeAction, actionError, onRefr
   return (
     <section className="card squads" aria-labelledby="squads-heading">
       <div className="card-head">
-        <h2 id="squads-heading">Playing XI &amp; ratings</h2>
+        <h2 id="squads-heading">Squads &amp; ratings</h2>
         <div className="card-actions">
           {ratings && <span className="muted small">Calculated {formatTime(ratings.calculatedAt)}</span>}
-          <button className="btn btn-sm" type="button" onClick={onSetupParAndQuality} disabled={activeAction !== null}>
+          <button className="btn btn-sm ghost" type="button" onClick={onSetupParAndQuality} disabled={activeAction !== null}>
             {activeAction === "match-setup" ? "Setting up…" : "Setup PAR and Quality"}
           </button>
           <button className="btn btn-sm" type="button" onClick={onRefreshTillNow} disabled={activeAction !== null}>

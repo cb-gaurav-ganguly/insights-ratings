@@ -46,7 +46,6 @@ export default function App() {
       />
       {matchId === undefined ? (
         <div className="empty-state card">
-          <div className="empty-state-icon" aria-hidden="true">🏏</div>
           <h2>Enter a match ID to start</h2>
           <p>The panel tracks live ball-by-ball score, PAR benchmark rates, and real-time player ratings.</p>
         </div>
