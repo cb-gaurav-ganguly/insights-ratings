@@ -126,6 +126,10 @@ body {
 .match-list .card-head { margin-bottom: 24px; }
 .match-list .card-head h2 { font-size: 22px; }
 .match-list-intro { margin: 6px 0 0; max-width: 65ch; }
+.match-tabs { display: flex; gap: 8px; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.match-tabs button { min-height: 44px; padding: 10px 16px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.match-tabs button:hover { background: var(--surface-2); color: var(--text); }
+.match-tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-contrast); }
 .match-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .match-filters > span { flex: 0 0 96px; font-size: 12px; font-weight: 600; }
 .match-filters .btn { border-radius: 999px; padding: 8px 14px; min-height: 40px; }
@@ -227,7 +231,8 @@ body {
 /* Squads */
 .squad-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 @media (max-width: 1100px) { .squad-grid { grid-template-columns: 1fr; } }
-.team-squad-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 12px; padding: 0 4px; }
+.team-squad { min-width: 0; }
+.team-squad-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding: 0 4px; }
 .team-squad-head h3 { margin: 0; font-size: 16px; font-weight: 700; }
 .squad-table tr { transition: background-color 1.2s ease; }
 .squad-table tr.flash { background: var(--flash); transition: none; }
@@ -246,29 +251,27 @@ body {
   --good: #1d4ed8;
   --average: #a16207;
   --poor: #b91c1c;
-  display: flex; align-items: center; gap: 8px; min-width: 96px; cursor: default;
+  display: inline-block; cursor: default;
 }
-.rating-value { font-weight: 700; font-size: 14px; width: 28px; }
+.rating-value { font-weight: 700; font-size: 14px; }
 .rating-value.excellent { color: var(--excellent); }
 .rating-value.good { color: var(--good); }
 .rating-value.average { color: var(--average); }
 .rating-value.poor { color: var(--poor); }
-.rating-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; max-width: 70px; border: 1px solid var(--border); }
-.rating-bar .fill { display: block; height: 100%; border-radius: 3px; transition: width 0.6s ease; }
-.fill.excellent { background: var(--excellent); }
-.fill.good { background: var(--good); }
-.fill.average { background: var(--average); }
-.fill.poor { background: var(--poor); }
 .status-chip { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); text-transform: capitalize; }
 .status-chip.invalid { color: var(--danger); background: var(--danger-soft); }
 
 .components { display: flex; gap: 4px; flex-wrap: wrap; }
+.squad-table .components { display: grid; grid-template-columns: repeat(2, max-content); }
+.squad-table td:first-child { min-width: 120px; }
+.squad-table td.num { white-space: nowrap; }
 .comp { font-size: 11px; color: var(--muted); padding: 1px 6px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
 .comp-label { margin-right: 3px; opacity: 0.8; font-size: 10px; font-weight: 600; }
 .comp b { font-weight: 600; color: var(--text); }
 .comp.pos b { color: var(--excellent); }
 .comp.neg b { color: var(--poor); }
-.event-id { overflow-wrap: anywhere; }
+.event-id { overflow-wrap: normal; word-break: normal; }
+.event-id > span { white-space: nowrap; }
 
 .segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; background: var(--surface-2); }
 .segmented button { border: none; background: transparent; color: var(--muted); padding: 5px 12px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; }
@@ -299,7 +302,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spinner, .pill-live .dot, .rating-bar .fill, .squad-table tr {
+  .spinner, .pill-live .dot, .squad-table tr {
     animation: none !important;
     transition: none !important;
   }

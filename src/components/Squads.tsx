@@ -87,14 +87,10 @@ function RatingCell({ rating }: { rating?: PlayerRating }) {
     ? `Score ${rating.score?.toFixed(2) ?? "—"}\nBatting ${c.batting.toFixed(2)}\nBowling ${c.bowling.toFixed(2)}\nFielding ${c.fielding.toFixed(2)}\nImpact ${c.impact.toFixed(2)}`
     : undefined;
   const tone = ratingTone(rating.rating);
-  const clampedWidth = Math.max(0, Math.min(100, rating.rating * 10));
 
   return (
     <div className="rating" title={title} aria-label={`Rating ${rating.rating.toFixed(1)} out of 10`}>
       <span className={`rating-value ${tone}`}>{rating.rating.toFixed(1)}</span>
-      <span className="rating-bar" aria-hidden="true">
-        <span className={`fill ${tone}`} style={{ width: `${clampedWidth}%` }} />
-      </span>
     </div>
   );
 }
@@ -186,6 +182,8 @@ function PlayerRow({ player, showSubstitute, rating, quality, qualityUnavailable
   qualityUnavailable: boolean;
   flash: boolean;
 }) {
+  const eventId = rating?.updatedByEventId || "—";
+  const eventSeparator = eventId.indexOf(":") + 1;
   return (
     <tr className={flash ? "flash" : undefined}>
       <td>
@@ -213,8 +211,8 @@ function PlayerRow({ player, showSubstitute, rating, quality, qualityUnavailable
           </span>
         )}
       </td>
-      <td className="hide-sm mono small muted event-id">
-        {rating?.updatedByEventId || "—"}
+      <td className="hide-sm mono small muted event-id" title={eventId}>
+        <span>{eventId.slice(0, eventSeparator)}</span><wbr /><span>{eventId.slice(eventSeparator)}</span>
       </td>
     </tr>
   );

@@ -57,7 +57,7 @@ type FetchHandler = (id: number) => {
 };
 
 const defaultHandler: FetchHandler = (id: number) => ({
-  info: { matchInfo: { id, team1: { shortName: "T1" }, team2: { shortName: "T2" } } },
+  info: { matchInfo: { id, state: "In Progress", team1: { shortName: "T1" }, team2: { shortName: "T2" } } },
   live: { matchScoreDetails: { customStatus: `Live-${id}` } },
   rating: { matchId: id, ratings: [] },
 });
@@ -208,6 +208,75 @@ test("usePanelData initial load starts loading and populates all sources", async
   assert.equal((harness.latest.info.data as { matchInfo: { id: number } })?.matchInfo.id, 101);
   assert.equal((harness.latest.live.data as { matchScoreDetails: { customStatus: string } })?.matchScoreDetails.customStatus, "Live-101");
   assert.ok(typeof harness.latest.lastUpdated === "number", "lastUpdated is recorded as a timestamp");
+});
+
+for (const state of ["Complete", "Preview", "Stumps", "Abandon", "", undefined]) {
+  test(`match state ${String(state)} loads once without a recurring poll`, async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    currentHandler = (id) => ({
+      ...defaultHandler(id),
+      info: { matchInfo: { state } },
+    });
+    const harness = createHarness(t);
+    await harness.update({ matchId: 101, paused: false });
+    assert.equal(fetchCalls.length, 3);
+    await act(async () => { t.mock.timers.tick(15000); });
+    assert.equal(fetchCalls.length, 3);
+    assert.equal(harness.latest.loading, false);
+  });
+}
+
+test("5-second polling stops as soon as a match leaves In Progress", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let state = "In Progress";
+  currentHandler = (id) => ({ ...defaultHandler(id), info: { matchInfo: { state } } });
+  const harness = createHarness(t);
+  await harness.update({ matchId: 101, paused: false });
+  await act(async () => { t.mock.timers.tick(4999); });
+  assert.equal(fetchCalls.length, 3);
+  await act(async () => { t.mock.timers.tick(1); });
+  assert.equal(fetchCalls.length, 6);
+  state = "Complete";
+  await act(async () => { t.mock.timers.tick(5000); });
+  assert.equal(fetchCalls.length, 9);
+  await act(async () => { t.mock.timers.tick(15000); });
+  assert.equal(fetchCalls.length, 9);
+  assert.equal(harness.latest.inProgress, false);
+});
+
+test("active polling accepts inprogress and survives transient info failures", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let fail = false;
+  currentHandler = (id) => ({
+    ...defaultHandler(id),
+    get info() {
+      if (fail) throw new Error("Temporary failure");
+      return { matchInfo: { state: "inprogress" } };
+    },
+  });
+  const harness = createHarness(t);
+  await harness.update({ matchId: 101, paused: false });
+  assert.equal(harness.latest.inProgress, true);
+  fail = true;
+  await act(async () => { t.mock.timers.tick(5000); });
+  assert.equal(harness.latest.info.error, "Temporary failure");
+  assert.equal(harness.latest.inProgress, true);
+  await act(async () => { t.mock.timers.tick(5000); });
+  assert.equal(fetchCalls.length, 9);
+});
+
+test("switching from an active match to a preview resets recurring polling", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  currentHandler = (id) => ({
+    ...defaultHandler(id),
+    info: { matchInfo: { state: id === 101 ? "In Progress" : "Preview" } },
+  });
+  const harness = createHarness(t);
+  await harness.update({ matchId: 101, paused: false });
+  await harness.update({ matchId: 102, paused: false });
+  assert.equal(harness.latest.inProgress, false);
+  await act(async () => { t.mock.timers.tick(15000); });
+  assert.equal(fetchCalls.length, 6);
 });
 
 test("Pause keeps displayed last good data and lastUpdated, without resetting to empty", async (t) => {

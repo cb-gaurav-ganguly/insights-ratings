@@ -15,6 +15,7 @@ interface PanelState {
   rating: Source<RatingStateResponse | null>;
   lastUpdated: number | undefined;
   loading: boolean;
+  inProgress: boolean;
 }
 
 export interface PanelData extends PanelState {
@@ -37,12 +38,14 @@ export function usePanelData(matchId: number | undefined, paused: boolean): Pane
   const [actionError, setActionError] = useState<string>();
   const refreshController = useRef<AbortController | null>(null);
   const ratingEpoch = useRef(0);
+  const matchState = useRef<string | undefined>(undefined);
   const [state, setState] = useState<PanelState>(() => ({
     info: empty(),
     live: empty(),
     rating: empty(),
     lastUpdated: undefined,
     loading: matchId !== undefined && !paused,
+    inProgress: false,
   }));
   const activeMatchIdRef = useRef(matchId);
   activeMatchIdRef.current = matchId;
@@ -50,6 +53,7 @@ export function usePanelData(matchId: number | undefined, paused: boolean): Pane
   pausedRef.current = paused;
 
   useEffect(() => {
+    matchState.current = undefined;
     refreshController.current?.abort();
     refreshController.current = null;
     setActiveAction(null);
@@ -60,6 +64,7 @@ export function usePanelData(matchId: number | undefined, paused: boolean): Pane
       rating: empty(),
       lastUpdated: undefined,
       loading: matchId !== undefined && !pausedRef.current,
+      inProgress: false,
     });
   }, [matchId]);
 
@@ -126,13 +131,19 @@ export function usePanelData(matchId: number | undefined, paused: boolean): Pane
             fetchRatingState(matchId, currentController.signal),
           ]);
           if (currentController.signal.aborted || activeMatchIdRef.current !== matchId) return;
+          const infoState = info.status === "fulfilled" ? info.value.matchInfo?.state : undefined;
+          const liveState = live.status === "fulfilled" ? live.value.miniscore?.matchScoreDetails?.state : undefined;
+          matchState.current = infoState ?? liveState ?? matchState.current;
+          const inProgress = matchState.current?.toLowerCase().replace(/\s/g, "") === "inprogress";
           setState((previous) => ({
             info: settle(previous.info, info),
             live: settle(previous.live, live),
             rating: epoch === ratingEpoch.current ? settle(previous.rating, rating) : previous.rating,
             lastUpdated: Date.now(),
             loading: false,
+            inProgress,
           }));
+          if (!inProgress) poller?.stop();
         },
         isHidden: () => document.hidden,
         refreshMs: REFRESH_MS,

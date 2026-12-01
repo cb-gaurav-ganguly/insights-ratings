@@ -6,6 +6,7 @@ interface Props {
   matchId: number | undefined;
   onMatchId: (id: number | undefined) => void;
   paused: boolean;
+  inProgress: boolean;
   onTogglePause: () => void;
   lastUpdated: number | undefined;
   info: InfoResponse | undefined;
@@ -21,7 +22,7 @@ function useNow(intervalMs: number) {
   return now;
 }
 
-export default function Header({ matchId, onMatchId, paused, onTogglePause, lastUpdated, info, errors }: Props) {
+export default function Header({ matchId, onMatchId, paused, inProgress, onTogglePause, lastUpdated, info, errors }: Props) {
   const [draft, setDraft] = useState(matchId ? String(matchId) : "");
   const now = useNow(1000);
   useEffect(() => setDraft(matchId ? String(matchId) : ""), [matchId]);
@@ -35,7 +36,7 @@ export default function Header({ matchId, onMatchId, paused, onTogglePause, last
   const match = info?.matchInfo;
   const ago = lastUpdated ? Math.max(0, Math.round((now - lastUpdated) / 1000)) : undefined;
   const stale = ago !== undefined && ago * 1000 > REFRESH_MS * 3;
-  const liveState = paused ? "paused" : errors.length ? "degraded" : stale ? "stale" : "live";
+  const liveState = paused ? "paused" : errors.length ? "degraded" : lastUpdated === undefined ? "loading" : !inProgress ? "snapshot" : stale ? "stale" : "live";
 
   return (
     <header className="header" role="banner">
@@ -76,15 +77,17 @@ export default function Header({ matchId, onMatchId, paused, onTogglePause, last
               <span className="dot" aria-hidden="true" />
               <span className="pill-label">
                 {liveState === "live" && "Live"}
+                {liveState === "loading" && "Loading"}
+                {liveState === "snapshot" && "Snapshot"}
                 {liveState === "paused" && "Paused"}
                 {liveState === "stale" && "Stale"}
                 {liveState === "degraded" && `${errors.length} source${errors.length > 1 ? "s" : ""} failing`}
               </span>
             </span>
-            {ago !== undefined && <span className="muted ago-time"> · {ago}s ago</span>}
+            {ago !== undefined && inProgress && <span className="muted ago-time"> · {ago}s ago</span>}
           </div>
         )}
-        {matchId !== undefined && (
+        {matchId !== undefined && (inProgress || paused) && (
           <button
             className={`btn ghost ${paused ? "btn-resume" : ""}`}
             onClick={onTogglePause}

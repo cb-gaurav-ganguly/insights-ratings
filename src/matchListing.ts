@@ -1,6 +1,6 @@
-import type { LiveMatchesResponse, ListedInnings } from "./types";
+import type { MatchesResponse, ListedInnings } from "./types";
 
-export function matchGroups(data: LiveMatchesResponse) {
+export function matchGroups(data: MatchesResponse) {
   return data.typeMatches.flatMap((type) =>
     (type.seriesMatches ?? []).flatMap(({ seriesAdWrapper: series }) =>
       series?.matches?.length ? [{ ...series, matches: series.matches, matchType: type.matchType }] : [],

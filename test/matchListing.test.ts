@@ -1,8 +1,50 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { filterMatchGroups, formatListedScore, matchGroups } from "../src/matchListing.ts";
-import { fetchLiveMatches } from "../src/api.ts";
-import type { LiveMatchesResponse, ListedMatch } from "../src/types.ts";
+import { fetchMatches } from "../src/api.ts";
+import type { MatchesResponse, ListedMatch, MatchListTab } from "../src/types.ts";
+
+test("each schedule tab fetches its own endpoint with cancellation and response validation", async () => {
+  const originalFetch = globalThis.fetch;
+  const signal = new AbortController().signal;
+  const paths: [MatchListTab, string][] = [
+    ["live", "/cb/m/matches/v1/live"],
+    ["recent", "/cb/a/matches/v1/recent"],
+    ["upcoming", "/cb/a/matches/v1/upcoming"],
+  ];
+  try {
+    for (const [tab, path] of paths) {
+      globalThis.fetch = async (url, init) => {
+        assert.equal(url, path);
+        assert.equal(init?.signal, signal);
+        return { ok: true, json: async () => ({ typeMatches: [] }) } as Response;
+      };
+      assert.deepEqual(await fetchMatches(tab, signal), { typeMatches: [] });
+      globalThis.fetch = async () => ({ ok: true, json: async () => ({}) }) as Response;
+      await assert.rejects(fetchMatches(tab, signal), new RegExp(`Invalid ${tab} matches response`));
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("upcoming matches without scores retain preview status and work with both filters", () => {
+  const match = {
+    matchInfo: {
+      matchId: 151374, matchFormat: "T20", state: "Preview",
+      status: "Match starts at Dec 02, 08:15 GMT",
+    },
+  } as ListedMatch;
+  const data: MatchesResponse = { typeMatches: [{
+    matchType: "International", seriesMatches: [{}, {
+      seriesAdWrapper: { seriesId: 11876, seriesName: "England tour of Australia, 2026", matches: [match] },
+    }],
+  }] };
+  const groups = filterMatchGroups(matchGroups(data), "International", "T20");
+  assert.equal(groups[0].matches[0].matchInfo.status, "Match starts at Dec 02, 08:15 GMT");
+  assert.equal(formatListedScore(groups[0].matches[0].matchScore?.team1Score), "Yet to bat");
+  assert.deepEqual(filterMatchGroups(matchGroups(data), "International", "ODI"), []);
+});
 
 test("format and category filters combine, omit empty series and reset with All", () => {
   const match = (matchId: number, matchFormat: string) => ({ matchInfo: { matchId, matchFormat } }) as ListedMatch;
@@ -23,7 +65,7 @@ test("format and category filters combine, omit empty series and reset with All"
 
 test("series grouping skips ad entries and empty series while preserving categories and match IDs", () => {
   const match = { matchInfo: { matchId: 161296 } } as ListedMatch;
-  const response: LiveMatchesResponse = { typeMatches: [
+  const response: MatchesResponse = { typeMatches: [
     { matchType: "International", seriesMatches: [
       {},
       { seriesAdWrapper: { seriesId: 1, seriesName: "Test series", matches: [match] } },
@@ -66,11 +108,11 @@ test("live match requests use the existing proxy, pass cancellation, and reject 
       assert.equal(init?.signal, signal);
       return { ok: true, json: async () => ({ typeMatches: [] }) } as Response;
     };
-    assert.deepEqual(await fetchLiveMatches(signal), { typeMatches: [] });
+    assert.deepEqual(await fetchMatches("live", signal), { typeMatches: [] });
     globalThis.fetch = async () => ({ ok: false, status: 503 }) as Response;
-    await assert.rejects(fetchLiveMatches(signal), /503/);
+    await assert.rejects(fetchMatches("live", signal), /503/);
     globalThis.fetch = async () => ({ ok: true, json: async () => ({}) }) as Response;
-    await assert.rejects(fetchLiveMatches(signal), /Invalid live matches response/);
+    await assert.rejects(fetchMatches("live", signal), /Invalid live matches response/);
   } finally {
     globalThis.fetch = originalFetch;
   }

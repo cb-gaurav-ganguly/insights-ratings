@@ -26,7 +26,9 @@ export interface ListedMatch {
   };
 }
 
-export interface LiveMatchesResponse {
+export type MatchListTab = "live" | "recent" | "upcoming";
+
+export interface MatchesResponse {
   typeMatches: {
     matchType: string;
     seriesMatches?: {

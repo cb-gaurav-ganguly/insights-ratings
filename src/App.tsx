@@ -5,6 +5,7 @@ import Scorecard from "./components/Scorecard";
 import ParTable from "./components/ParTable";
 import Squads from "./components/Squads";
 import MatchList from "./components/MatchList";
+import type { MatchListTab } from "./types";
 
 function readMatchId(): number | undefined {
   const value = Number(new URLSearchParams(window.location.search).get("matchId"));
@@ -14,6 +15,7 @@ function readMatchId(): number | undefined {
 export default function App() {
   const [matchId, setMatchId] = useState<number | undefined>(readMatchId);
   const [paused, setPaused] = useState(false);
+  const [listingTab, setListingTab] = useState<MatchListTab>("live");
   const data = usePanelData(matchId, paused);
 
   useEffect(() => {
@@ -54,13 +56,14 @@ export default function App() {
         matchId={matchId}
         onMatchId={navigateToMatch}
         paused={paused}
+        inProgress={data.inProgress}
         onTogglePause={() => setPaused((p) => !p)}
         lastUpdated={data.lastUpdated}
         info={data.info.data}
         errors={[data.info.error, data.live.error, data.rating.error].filter(Boolean) as string[]}
       />
       {matchId === undefined ? (
-        <MatchList onLoad={navigateToMatch} />
+        <MatchList onLoad={navigateToMatch} tab={listingTab} onTabChange={setListingTab} />
       ) : data.loading ? (
         <div className="empty-state card" role="status" aria-live="polite">
           <div className="spinner" aria-hidden="true" />

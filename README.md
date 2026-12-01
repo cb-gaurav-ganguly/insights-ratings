@@ -1,6 +1,6 @@
 # insights-ratings
 
-A live panel for one match. Every 5 seconds it shows:
+A match panel that loads once for any match and refreshes every 5 seconds only while the match state is **In Progress**. It shows:
 
 - **Mini scorecard**: innings scores, status, current batters and bowlers, run rates, recent balls and latest commentary. Source: `GET /m/mcenter/v1/{matchId}/livescore`.
 - **PAR table**: the six PAR cells (innings × powerplay/middle/death), showing par strike rate, runs per over, balls per wicket and source level. Source: insights-emerald `GET /b/insights/v1/player-ratings?matchId={matchId}`.
@@ -22,11 +22,11 @@ VITE_API_BASE=https://example.internal npm run build
 
 ## Behaviour
 
-- The homepage fetches `GET /m/matches/v1/live`, groups matches by series, and shows category and match format (Test, ODI, T20) filters, scores and status. Both filters apply together. **Refresh matches** reloads the listing. **Load** opens a match's panel; **Back to matches** returns to the homepage. Browser Back/Forward, manual match ID entry and bookmarked URLs also work. Omitted zero runs and wickets display as `0`.
-- Polls start only after the previous refresh finishes. Hiding the page cancels in-flight polls and stops the timer; returning starts them again immediately. **Pause** stops polling.
+- The homepage has **Live**, **Recent**, and **Upcoming** tabs using `GET /m/matches/v1/live`, `GET /a/matches/v1/recent`, and `GET /a/matches/v1/upcoming`. All three group matches by series, and show category and match format (Test, ODI, T20) filters, scores and status. Both filters apply together. **Refresh matches** reloads the listing. **Load** opens a match's panel; **Back to matches** returns to the selected listing tab. Tab switching cancels the previous request; arrow keys, Home, and End navigate the tabs. Browser Back/Forward, manual match ID entry and bookmarked URLs also work. Omitted zero runs and wickets display as `0`.
+- Recurring polls run only for **In Progress** matches and stop when the state changes. Other states show a **Snapshot**. Polls start only after the previous refresh finishes. Hiding the page cancels in-flight requests; returning fetches once and resumes the timer only if the match is in progress. **Pause** stops polling.
 - **Refresh till now** sends a `match-complete` event to `POST /b/insights/v1/autoevent` with `matchState: inprogress`, then reloads player ratings. The recalculation runs in the background; subsequent polls show its result.
 - **Setup PAR and Quality** sends a `match-setup` event to `POST /b/insights/v1/autoevent` for the selected match. Setup runs in the background; subsequent polls show the PAR and quality data.
-- If one endpoint fails, the panel keeps that endpoint's last good data, shows a warning, and keeps polling.
+- If one endpoint fails, the panel keeps that endpoint's last good data and shows a warning. Polling continues if the last known match state is in progress.
 - A `404` from the ratings endpoint means match-setup has not prepared PAR yet. The panel shows this as an empty state.
 - PAR rates are derived the same way as `matchperformance.DerivePAR` in insights-emerald.
 - **Batting quality** comes from the ratings response's `battingQualities` map. `—` means the player has no stored batting quality (their rating uses the batting-position fallback); hover for the reason.

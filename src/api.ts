@@ -1,4 +1,4 @@
-import type { InfoResponse, LivescoreResponse, RatingStateResponse, LiveMatchesResponse } from "./types";
+import type { InfoResponse, LivescoreResponse, RatingStateResponse, MatchesResponse, MatchListTab } from "./types";
 
 // In dev the Vite server proxies /cb to apiserver.cricbuzz.com; set VITE_API_BASE for other hosts.
 const BASE = (import.meta.env?.VITE_API_BASE as string | undefined) ?? "/cb";
@@ -35,9 +35,14 @@ export const fetchInfo = (matchId: number, signal: AbortSignal) =>
 export const fetchLivescore = (matchId: number, signal: AbortSignal) =>
   getJSON<LivescoreResponse>(`/m/mcenter/v1/${matchId}/livescore`, signal);
 
-export async function fetchLiveMatches(signal: AbortSignal): Promise<LiveMatchesResponse> {
-  const data = await getJSON<LiveMatchesResponse>("/m/matches/v1/live", signal);
-  if (!data || !Array.isArray(data.typeMatches)) throw new Error("Invalid live matches response");
+export async function fetchMatches(tab: MatchListTab, signal: AbortSignal): Promise<MatchesResponse> {
+  const paths = {
+    live: "/m/matches/v1/live",
+    recent: "/a/matches/v1/recent",
+    upcoming: "/a/matches/v1/upcoming",
+  };
+  const data = await getJSON<MatchesResponse>(paths[tab], signal);
+  if (!data || !Array.isArray(data.typeMatches)) throw new Error(`Invalid ${tab} matches response`);
   return data;
 }
 
