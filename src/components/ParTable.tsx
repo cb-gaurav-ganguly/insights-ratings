@@ -1,4 +1,5 @@
 import { derivePAR, PHASES } from "../par";
+import { isArchivedRatings } from "../ratingSource";
 import type { RatingStateResponse } from "../types";
 import type { Source } from "../usePanelData";
 import { SourceError } from "./SourceError";
@@ -16,6 +17,7 @@ const formatDateTime = (iso?: string) => {
 
 export default function ParTable({ rating }: { rating: Source<RatingStateResponse | null> }) {
   const par = rating.data?.par;
+  const archived = isArchivedRatings(rating.data);
   return (
     <section className="card par" aria-labelledby="par-heading">
       <div className="card-head">
@@ -25,7 +27,11 @@ export default function ParTable({ rating }: { rating: Source<RatingStateRespons
       <SourceError error={rating.error} hasData={Boolean(rating.data)} />
       {!par ? (
         <div className="empty-substate">
-          <p className="muted">No PAR snapshot for this match yet. It is prepared on match-setup.</p>
+          <p className="muted">
+            {archived
+              ? "PAR is not available for archived matches. It is kept only while the match is live and for a day after it finishes."
+              : "No PAR snapshot for this match yet. It is prepared on match-setup."}
+          </p>
         </div>
       ) : (
         <div className="table-responsive">

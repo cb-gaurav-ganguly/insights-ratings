@@ -176,6 +176,8 @@ export interface PlayerRating {
   score: number | null;
   components: RatingComponents | null;
   updatedByEventId: string;
+  // eventTime of updatedByEventId; absent for ratings saved before emerald recorded it.
+  updatedAt?: string;
 }
 
 export interface RatingsSnapshot {

@@ -3,6 +3,7 @@ import type { InfoPlayer, InfoResponse, InfoTeam, PlayerRating, RatingStateRespo
 import type { Source } from "../usePanelData";
 import { FLASH_MS, pruneExpiredFlashes, calculateFlashDelay } from "../flashUtils";
 import { selectSquadPlayers } from "../squadSelection";
+import { isArchivedRatings } from "../ratingSource";
 import { SourceError } from "./SourceError";
 
 type SortKey = "order" | "rating";
@@ -24,6 +25,12 @@ function formatTime(iso?: string) {
   } catch {
     return "—";
   }
+}
+
+function formatDateTime(iso?: string) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? "—" : d.toLocaleString();
 }
 
 // Players whose updatedByEventId changed on the latest refresh, kept briefly for the highlight.
@@ -184,6 +191,7 @@ function PlayerRow({ player, showSubstitute, rating, quality, qualityUnavailable
 }) {
   const eventId = rating?.updatedByEventId || "—";
   const eventSeparator = eventId.indexOf(":") + 1;
+  const updatedAt = rating?.updatedAt;
   return (
     <tr className={flash ? "flash" : undefined}>
       <td>
@@ -211,8 +219,9 @@ function PlayerRow({ player, showSubstitute, rating, quality, qualityUnavailable
           </span>
         )}
       </td>
-      <td className="hide-sm mono small muted event-id" title={eventId}>
+      <td className="hide-sm mono small muted event-id" title={updatedAt ? `${eventId}\n${formatDateTime(updatedAt)}` : eventId}>
         <span>{eventId.slice(0, eventSeparator)}</span><wbr /><span>{eventId.slice(eventSeparator)}</span>
+        {updatedAt && <span className="event-time">{formatTime(updatedAt)}</span>}
       </td>
     </tr>
   );
@@ -224,6 +233,7 @@ export default function Squads({ info, rating, activeAction, actionError, onRefr
   const players = ratings?.players ?? {};
   const qualities = rating.data?.battingQualities;
   const changed = useChangedPlayers(ratings?.players);
+  const archived = isArchivedRatings(rating.data);
   const match = info.data?.matchInfo;
 
   return (
@@ -231,7 +241,13 @@ export default function Squads({ info, rating, activeAction, actionError, onRefr
       <div className="card-head">
         <h2 id="squads-heading">Squads &amp; ratings</h2>
         <div className="card-actions">
-          {ratings && <span className="muted small">Calculated {formatTime(ratings.calculatedAt)}</span>}
+          {ratings && (archived ? (
+            <span className="muted small" title="Read from the MariaDB archive; the match is no longer in Redis">
+              Archived {formatDateTime(ratings.calculatedAt)}
+            </span>
+          ) : (
+            <span className="muted small">Calculated {formatTime(ratings.calculatedAt)}</span>
+          ))}
           <button className="btn btn-sm ghost" type="button" onClick={onSetupParAndQuality} disabled={activeAction !== null}>
             {activeAction === "match-setup" ? "Setting up…" : "Setup PAR and Quality"}
           </button>

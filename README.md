@@ -4,7 +4,7 @@ A match panel that loads once for any match and refreshes every 5 seconds only w
 
 - **Mini scorecard**: innings scores, status, current batters and bowlers, run rates, recent balls and latest commentary. Source: `GET /m/mcenter/v1/{matchId}/livescore`.
 - **PAR table**: the six PAR cells (innings × powerplay/middle/death), showing par strike rate, runs per over, balls per wicket and source level. Source: insights-emerald `GET /b/insights/v1/player-ratings?matchId={matchId}`.
-- **Squads and ratings**: both squads from `GET /m/mcenter/v1/{matchId}/info`, joined with each player's rating, components, batting quality and `updatedByEventId`. Before eleven players are confirmed, the full squad is shown; afterward, the Playing XI and rated replacements are shown. A row briefly highlights when its `updatedByEventId` changes.
+- **Squads and ratings**: both squads from `GET /m/mcenter/v1/{matchId}/info`, joined with each player's rating, components, batting quality, `updatedByEventId` and, when emerald recorded it, the time of that event (`updatedAt`). Before eleven players are confirmed, the full squad is shown; afterward, the Playing XI and rated replacements are shown. A row briefly highlights when its `updatedByEventId` changes.
 
 ## Run
 
@@ -28,5 +28,6 @@ VITE_API_BASE=https://example.internal npm run build
 - **Setup PAR and Quality** sends a `match-setup` event to `POST /b/insights/v1/autoevent` for the selected match. Setup runs in the background; subsequent polls show the PAR and quality data.
 - If one endpoint fails, the panel keeps that endpoint's last good data and shows a warning. Polling continues if the last known match state is in progress.
 - A `404` from the ratings endpoint means match-setup has not prepared PAR yet. The panel shows this as an empty state.
+- Emerald keeps PAR only while a match is in Redis (live, and for a day after it finishes). Older matches return ratings from its MariaDB archive with `par: null`; the PAR table then says PAR is not available for archived matches, and the squads header shows "Archived" with the archive time instead of "Calculated".
 - PAR rates are derived the same way as `matchperformance.DerivePAR` in insights-emerald.
 - **Batting quality** comes from the ratings response's `battingQualities` map. `—` means the player has no stored batting quality (their rating uses the batting-position fallback); hover for the reason.

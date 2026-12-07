@@ -272,6 +272,7 @@ body {
 .comp.neg b { color: var(--poor); }
 .event-id { overflow-wrap: normal; word-break: normal; }
 .event-id > span { white-space: nowrap; }
+.event-id > .event-time { display: block; }
 
 .segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; background: var(--surface-2); }
 .segmented button { border: none; background: transparent; color: var(--muted); padding: 5px 12px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; }
