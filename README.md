@@ -14,7 +14,7 @@ npm run dev
 # open http://localhost:5173/?matchId=161212
 ```
 
-The dev server proxies `/cb/*` to `https://apiserver.cricbuzz.com`, because the API does not allow browser calls from localhost. For a deployed build, set `VITE_API_BASE` to a base URL that serves the same paths and allows CORS (or put the build behind the same proxy):
+The dev server proxies `/cb/*` to `https://cb-prod-api-lb.cricbuzz.com/`, because the API does not allow browser calls from localhost. For a deployed build, set `VITE_API_BASE` to a base URL that serves the same paths and allows CORS (or put the build behind the same proxy):
 
 ```sh
 VITE_API_BASE=https://example.internal npm run build

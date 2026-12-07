@@ -1,6 +1,6 @@
 import type { InfoResponse, LivescoreResponse, RatingStateResponse, MatchesResponse, MatchListTab } from "./types";
 
-// In dev the Vite server proxies /cb to apiserver.cricbuzz.com; set VITE_API_BASE for other hosts.
+// In dev the Vite server proxies /cb to cb-prod-api-lb.cricbuzz.com; set VITE_API_BASE for other hosts.
 const BASE = (import.meta.env?.VITE_API_BASE as string | undefined) ?? "/cb";
 
 export class HttpError extends Error {

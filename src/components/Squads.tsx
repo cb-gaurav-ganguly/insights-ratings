@@ -141,14 +141,13 @@ function TeamSquad({ team, players, qualities, changed, sort }: {
     return (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0);
   });
   const rated = selected.map((p) => players[String(p.id)]?.rating).filter((r): r is number => typeof r === "number");
-  const average = rated.length ? rated.reduce((s, r) => s + r, 0) / rated.length : undefined;
 
   return (
     <div className="team-squad">
       <div className="team-squad-head">
         <h3>{team.name}</h3>
         <span className="muted small">
-          {rated.length}/{selected.length} rated{average !== undefined && ` · avg ${average.toFixed(1)}`}
+          {rated.length}/{selected.length} rated
         </span>
       </div>
       <div className="table-responsive">

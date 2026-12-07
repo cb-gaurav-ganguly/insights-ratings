@@ -8,7 +8,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/cb": {
-        target: "https://apiserver.cricbuzz.com",
+        target: "https://cb-prod-api-lb.cricbuzz.com/",
         changeOrigin: true,
         secure: true,
         rewrite: (path) => path.replace(/^\/cb/, ""),
