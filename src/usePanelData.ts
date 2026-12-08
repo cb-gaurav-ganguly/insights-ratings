@@ -19,6 +19,8 @@ interface PanelState {
 }
 
 export interface PanelData extends PanelState {
+  refreshing: boolean;
+  refresh: () => void;
   activeAction: "match-complete" | "match-setup" | null;
   actionError: string | undefined;
   refreshTillNow: () => Promise<void>;
@@ -34,6 +36,8 @@ function settle<T>(previous: Source<T>, result: PromiseSettledResult<T>): Source
 }
 
 export function usePanelData(matchId: number | undefined, paused: boolean): PanelData {
+  const [refreshing, setRefreshing] = useState(false);
+  const manualRefresh = useRef<() => void>(() => {});
   const [activeAction, setActiveAction] = useState<"match-complete" | "match-setup" | null>(null);
   const [actionError, setActionError] = useState<string>();
   const refreshController = useRef<AbortController | null>(null);
@@ -107,7 +111,9 @@ export function usePanelData(matchId: number | undefined, paused: boolean): Pane
   }, [paused, matchId]);
 
   useEffect(() => {
-    if (matchId === undefined || paused) return;
+    setRefreshing(false);
+    if (matchId === undefined) return;
+    let inFlight = false;
     let controller: AbortController | undefined;
     let poller: ReturnType<typeof createPoller> | undefined;
 
@@ -116,6 +122,8 @@ export function usePanelData(matchId: number | undefined, paused: boolean): Pane
       poller?.stop();
       controller = undefined;
       poller = undefined;
+      inFlight = false;
+      setRefreshing(false);
     };
 
     const startPolling = () => {
@@ -124,6 +132,8 @@ export function usePanelData(matchId: number | undefined, paused: boolean): Pane
       controller = currentController;
       poller = createPoller({
         fetchData: async () => {
+          inFlight = true;
+          setRefreshing(true);
           const epoch = ratingEpoch.current;
           const [info, live, rating] = await Promise.allSettled([
             fetchInfo(matchId, currentController.signal),
@@ -143,7 +153,9 @@ export function usePanelData(matchId: number | undefined, paused: boolean): Pane
             loading: false,
             inProgress,
           }));
-          if (!inProgress) poller?.stop();
+          inFlight = false;
+          setRefreshing(false);
+          if (paused || !inProgress) poller?.stop();
         },
         isHidden: () => document.hidden,
         refreshMs: REFRESH_MS,
@@ -153,12 +165,18 @@ export function usePanelData(matchId: number | undefined, paused: boolean): Pane
 
     const onVisibilityChange = () => {
       if (document.hidden) stopPolling();
-      else startPolling();
+      else if (!paused) startPolling();
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
-    startPolling();
+    manualRefresh.current = () => {
+      if (inFlight) return;
+      stopPolling();
+      startPolling();
+    };
+    if (!paused) startPolling();
 
     return () => {
+      manualRefresh.current = () => {};
       stopPolling();
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
@@ -166,6 +184,8 @@ export function usePanelData(matchId: number | undefined, paused: boolean): Pane
 
   return {
     ...state,
+    refreshing,
+    refresh: () => manualRefresh.current(),
     activeAction,
     actionError,
     refreshTillNow: () => runRatingAction("match-complete"),

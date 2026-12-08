@@ -1,4 +1,4 @@
-export const REFRESH_MS = 5000;
+export const REFRESH_MS = 30000;
 
 export interface PollerOptions {
   fetchData: () => Promise<void>;

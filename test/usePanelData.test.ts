@@ -220,26 +220,26 @@ for (const state of ["Complete", "Preview", "Stumps", "Abandon", "", undefined])
     const harness = createHarness(t);
     await harness.update({ matchId: 101, paused: false });
     assert.equal(fetchCalls.length, 3);
-    await act(async () => { t.mock.timers.tick(15000); });
+    await act(async () => { t.mock.timers.tick(90000); });
     assert.equal(fetchCalls.length, 3);
     assert.equal(harness.latest.loading, false);
   });
 }
 
-test("5-second polling stops as soon as a match leaves In Progress", async (t) => {
+test("30-second polling stops as soon as a match leaves In Progress", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   let state = "In Progress";
   currentHandler = (id) => ({ ...defaultHandler(id), info: { matchInfo: { state } } });
   const harness = createHarness(t);
   await harness.update({ matchId: 101, paused: false });
-  await act(async () => { t.mock.timers.tick(4999); });
+  await act(async () => { t.mock.timers.tick(29999); });
   assert.equal(fetchCalls.length, 3);
   await act(async () => { t.mock.timers.tick(1); });
   assert.equal(fetchCalls.length, 6);
   state = "Complete";
-  await act(async () => { t.mock.timers.tick(5000); });
+  await act(async () => { t.mock.timers.tick(30000); });
   assert.equal(fetchCalls.length, 9);
-  await act(async () => { t.mock.timers.tick(15000); });
+  await act(async () => { t.mock.timers.tick(90000); });
   assert.equal(fetchCalls.length, 9);
   assert.equal(harness.latest.inProgress, false);
 });
@@ -258,10 +258,10 @@ test("active polling accepts inprogress and survives transient info failures", a
   await harness.update({ matchId: 101, paused: false });
   assert.equal(harness.latest.inProgress, true);
   fail = true;
-  await act(async () => { t.mock.timers.tick(5000); });
+  await act(async () => { t.mock.timers.tick(30000); });
   assert.equal(harness.latest.info.error, "Temporary failure");
   assert.equal(harness.latest.inProgress, true);
-  await act(async () => { t.mock.timers.tick(5000); });
+  await act(async () => { t.mock.timers.tick(30000); });
   assert.equal(fetchCalls.length, 9);
 });
 
@@ -275,7 +275,7 @@ test("switching from an active match to a preview resets recurring polling", asy
   await harness.update({ matchId: 101, paused: false });
   await harness.update({ matchId: 102, paused: false });
   assert.equal(harness.latest.inProgress, false);
-  await act(async () => { t.mock.timers.tick(15000); });
+  await act(async () => { t.mock.timers.tick(90000); });
   assert.equal(fetchCalls.length, 6);
 });
 
@@ -404,13 +404,17 @@ test("Hiding the page cancels all three in-flight polls and returning restarts t
   assert.deepEqual(fetchCalls.map(({ endpoint }) => endpoint), ["info", "live", "rating"]);
 
   mockDocument.hidden = true;
-  for (const listener of listeners.get("visibilitychange") ?? []) listener();
+  await act(async () => {
+    for (const listener of listeners.get("visibilitychange") ?? []) listener();
+  });
   assert.ok(fetchCalls.every(({ signal }) => signal?.aborted), "all in-flight requests should be cancelled when hidden");
   await harness.wait(100);
   assert.equal(fetchCalls.length, 3, "no more requests should start while hidden");
 
   mockDocument.hidden = false;
-  for (const listener of listeners.get("visibilitychange") ?? []) listener();
+  await act(async () => {
+    for (const listener of listeners.get("visibilitychange") ?? []) listener();
+  });
   assert.deepEqual(fetchCalls.slice(3).map(({ endpoint }) => endpoint), ["info", "live", "rating"]);
   await harness.wait(100);
   assert.equal((harness.latest.info.data as { matchInfo: { id: number } }).matchInfo.id, 151338);
@@ -500,4 +504,36 @@ test("Setup PAR and Quality posts match-setup and reloads PAR data", async (t) =
   assert.deepEqual((harness.latest.rating.data as { par: unknown }).par, { cells: [{ phase: "powerplay" }] });
   assert.equal(harness.latest.activeAction, null);
   assert.equal(harness.latest.actionError, undefined);
+});
+
+for (const paused of [false, true]) {
+  test(`manual refresh reloads all sources and preserves paused=${paused}`, async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    currentHandler = (id) => ({ ...defaultHandler(id), info: { matchInfo: { state: "Complete" } } });
+    const harness = createHarness(t);
+    await harness.update({ matchId: 101, paused: false });
+    if (paused) await harness.update({ matchId: 101, paused: true });
+    const before = fetchCalls.length;
+    await act(async () => {
+      harness.latest.refresh();
+      harness.latest.refresh();
+    });
+    assert.equal(fetchCalls.length, before + 3, "manual refresh fetches each source once without overlap");
+    assert.equal(harness.latest.refreshing, false);
+    await act(async () => { t.mock.timers.tick(90000); });
+    assert.equal(fetchCalls.length, before + 3, "manual refresh does not restart automatic polling");
+  });
+}
+
+test("manual refresh resets the live polling interval", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const harness = createHarness(t);
+  await harness.update({ matchId: 101, paused: false });
+  await act(async () => { t.mock.timers.tick(10000); });
+  await act(async () => { harness.latest.refresh(); });
+  assert.equal(fetchCalls.length, 6);
+  await act(async () => { t.mock.timers.tick(29999); });
+  assert.equal(fetchCalls.length, 6);
+  await act(async () => { t.mock.timers.tick(1); });
+  assert.equal(fetchCalls.length, 9);
 });

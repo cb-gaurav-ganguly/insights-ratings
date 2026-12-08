@@ -8,7 +8,10 @@ import { SourceError } from "./SourceError";
 
 type SortKey = "order" | "rating";
 
+const SHOW_RATING_ACTIONS = false;
+
 interface Props {
+  inProgress: boolean;
   info: Source<InfoResponse>;
   rating: Source<RatingStateResponse | null>;
   activeAction: "match-complete" | "match-setup" | null;
@@ -226,8 +229,9 @@ function PlayerRow({ player, showSubstitute, rating, quality, qualityUnavailable
   );
 }
 
-export default function Squads({ info, rating, activeAction, actionError, onRefreshTillNow, onSetupParAndQuality }: Props) {
-  const [sort, setSort] = useState<SortKey>("order");
+export default function Squads({ inProgress, info, rating, activeAction, actionError, onRefreshTillNow, onSetupParAndQuality }: Props) {
+  const [selectedSort, setSort] = useState<SortKey>();
+  const sort = selectedSort ?? (inProgress ? "rating" : "order");
   const ratings = rating.data?.ratings;
   const players = ratings?.players ?? {};
   const qualities = rating.data?.battingQualities;
@@ -247,12 +251,14 @@ export default function Squads({ info, rating, activeAction, actionError, onRefr
           ) : (
             <span className="muted small">Calculated {formatTime(ratings.calculatedAt)}</span>
           ))}
-          <button className="btn btn-sm ghost" type="button" onClick={onSetupParAndQuality} disabled={activeAction !== null}>
-            {activeAction === "match-setup" ? "Setting up…" : "Setup PAR and Quality"}
-          </button>
-          <button className="btn btn-sm" type="button" onClick={onRefreshTillNow} disabled={activeAction !== null}>
-            {activeAction === "match-complete" ? "Refreshing…" : "Refresh till now"}
-          </button>
+          {SHOW_RATING_ACTIONS && <>
+            <button className="btn btn-sm ghost" type="button" onClick={onSetupParAndQuality} disabled={activeAction !== null}>
+              {activeAction === "match-setup" ? "Setting up…" : "Setup PAR and Quality"}
+            </button>
+            <button className="btn btn-sm" type="button" onClick={onRefreshTillNow} disabled={activeAction !== null}>
+              {activeAction === "match-complete" ? "Refreshing…" : "Refresh till now"}
+            </button>
+          </>}
           <div className="segmented" role="group" aria-label="Sort players">
             <button
               type="button"

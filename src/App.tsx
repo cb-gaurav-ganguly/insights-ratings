@@ -55,6 +55,8 @@ export default function App() {
       <Header
         matchId={matchId}
         onMatchId={navigateToMatch}
+        refreshing={data.refreshing}
+        onRefresh={data.refresh}
         paused={paused}
         inProgress={data.inProgress}
         onTogglePause={() => setPaused((p) => !p)}
@@ -74,6 +76,8 @@ export default function App() {
           <Scorecard live={data.live} info={data.info.data} />
           <ParTable rating={data.rating} />
           <Squads
+            key={matchId}
+            inProgress={data.inProgress}
             info={data.info}
             rating={data.rating}
             activeAction={data.activeAction}

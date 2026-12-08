@@ -99,7 +99,12 @@ export default function MatchList({ onLoad, tab, onTabChange }: {
             <h3>{series.seriesName}</h3>
             <span className="tag">{series.matchType}</span>
           </div>
-          {series.matches.map(({ matchInfo: info, matchScore: score }) => <article className="match-row" key={info.matchId}>
+          {series.matches.map(({ matchInfo: info, matchScore: score }) => <a className="match-row" key={info.matchId} href={`?matchId=${info.matchId}`}
+            onClick={(event) => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              onLoad(info.matchId);
+            }} aria-label={`Open ${info.team1.teamName} vs ${info.team2.teamName}, ${info.matchDesc}`}>
             <div className="match-summary">
               <div className="match-meta muted">
                 <span>{info.matchDesc}</span>
@@ -113,11 +118,7 @@ export default function MatchList({ onLoad, tab, onTabChange }: {
               </div>
               <p className={`listed-status${info.state === "Complete" ? " complete" : ""}`}>{info.status}</p>
             </div>
-            <button className="btn" type="button" onClick={() => onLoad(info.matchId)}
-              aria-label={`Load ${info.team1.teamName} vs ${info.team2.teamName}, ${info.matchDesc}`}>
-              Load
-            </button>
-          </article>)}
+          </a>)}
         </section>)}
       </div>
     </main>

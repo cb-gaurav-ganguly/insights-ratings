@@ -5,6 +5,8 @@ import { REFRESH_MS } from "../usePanelData";
 interface Props {
   matchId: number | undefined;
   onMatchId: (id: number | undefined) => void;
+  refreshing: boolean;
+  onRefresh: () => void;
   paused: boolean;
   inProgress: boolean;
   onTogglePause: () => void;
@@ -22,7 +24,7 @@ function useNow(intervalMs: number) {
   return now;
 }
 
-export default function Header({ matchId, onMatchId, paused, inProgress, onTogglePause, lastUpdated, info, errors }: Props) {
+export default function Header({ refreshing, onRefresh, matchId, onMatchId, paused, inProgress, onTogglePause, lastUpdated, info, errors }: Props) {
   const [draft, setDraft] = useState(matchId ? String(matchId) : "");
   const now = useNow(1000);
   useEffect(() => setDraft(matchId ? String(matchId) : ""), [matchId]);
@@ -84,9 +86,13 @@ export default function Header({ matchId, onMatchId, paused, inProgress, onToggl
                 {liveState === "degraded" && `${errors.length} source${errors.length > 1 ? "s" : ""} failing`}
               </span>
             </span>
-            {ago !== undefined && inProgress && <span className="muted ago-time"> · {ago}s ago</span>}
+            {ago !== undefined && inProgress && <span className="muted ago-time"> · Updated {ago}s ago</span>}
           </div>
         )}
+        {matchId !== undefined && <button className="btn ghost" type="button" onClick={onRefresh} disabled={refreshing}
+          title={`Auto-refresh every ${REFRESH_MS / 1000}s while live`}>
+          {refreshing ? "Refreshing…" : "Refresh"}
+        </button>}
         {matchId !== undefined && (inProgress || paused) && (
           <button
             className={`btn ghost ${paused ? "btn-resume" : ""}`}
