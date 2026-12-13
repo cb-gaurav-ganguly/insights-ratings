@@ -16,6 +16,8 @@ export default function App() {
   const [matchId, setMatchId] = useState<number | undefined>(readMatchId);
   const [paused, setPaused] = useState(false);
   const [listingTab, setListingTab] = useState<MatchListTab>("live");
+  const [listingCategory, setListingCategory] = useState("All");
+  const [listingFormat, setListingFormat] = useState("All");
   const data = usePanelData(matchId, paused);
 
   useEffect(() => {
@@ -65,7 +67,11 @@ export default function App() {
         errors={[data.info.error, data.live.error, data.rating.error].filter(Boolean) as string[]}
       />
       {matchId === undefined ? (
-        <MatchList onLoad={navigateToMatch} tab={listingTab} onTabChange={setListingTab} />
+        <MatchList
+          onLoad={navigateToMatch} tab={listingTab} onTabChange={setListingTab}
+          filter={listingCategory} onFilterChange={setListingCategory}
+          format={listingFormat} onFormatChange={setListingFormat}
+        />
       ) : data.loading ? (
         <div className="empty-state card" role="status" aria-live="polite">
           <div className="spinner" aria-hidden="true" />

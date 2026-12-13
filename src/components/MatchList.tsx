@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchMatches } from "../api";
 import { filterMatchGroups, formatListedScore, matchGroups } from "../matchListing";
 import type { MatchesResponse, MatchListTab } from "../types";
+import MatchParStatus from "./MatchParStatus";
 
 const tabs = [
   { id: "live", label: "Live" },
@@ -9,17 +10,19 @@ const tabs = [
   { id: "upcoming", label: "Upcoming" },
 ] as const;
 
-export default function MatchList({ onLoad, tab, onTabChange }: {
+export default function MatchList({ onLoad, tab, onTabChange, filter, onFilterChange, format, onFormatChange }: {
   onLoad: (id: number) => void;
   tab: MatchListTab;
   onTabChange: (tab: MatchListTab) => void;
+  filter: string;
+  onFilterChange: (filter: string) => void;
+  format: string;
+  onFormatChange: (format: string) => void;
 }) {
   const [data, setData] = useState<MatchesResponse>();
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
-  const [filter, setFilter] = useState("All");
-  const [format, setFormat] = useState("All");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -81,14 +84,14 @@ export default function MatchList({ onLoad, tab, onTabChange }: {
           <span className="muted">Match type</span>
           {["All", ...types].map((type) => <button
             key={type} type="button" className={`btn ghost${selected === type ? " selected" : ""}`}
-            aria-pressed={selected === type} onClick={() => setFilter(type)}
+            aria-pressed={selected === type} onClick={() => onFilterChange(type)}
           >{type}</button>)}
         </div>}
         {data && <div className="match-filters" role="group" aria-label="Match format">
           <span className="muted">Match format</span>
           {["All", "TEST", "ODI", "T20"].map((value) => <button
             key={value} type="button" className={`btn ghost${format === value ? " selected" : ""}`}
-            aria-pressed={format === value} onClick={() => setFormat(value)}
+            aria-pressed={format === value} onClick={() => onFormatChange(value)}
           >{value === "TEST" ? "Test" : value}</button>)}
         </div>}
         {error && <p className="source-error" role="alert">{error}</p>}
@@ -99,13 +102,13 @@ export default function MatchList({ onLoad, tab, onTabChange }: {
             <h3>{series.seriesName}</h3>
             <span className="tag">{series.matchType}</span>
           </div>
-          {series.matches.map(({ matchInfo: info, matchScore: score }) => <a className="match-row" key={info.matchId} href={`?matchId=${info.matchId}`}
-            onClick={(event) => {
-              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-              event.preventDefault();
-              onLoad(info.matchId);
-            }} aria-label={`Open ${info.team1.teamName} vs ${info.team2.teamName}, ${info.matchDesc}`}>
-            <div className="match-summary">
+          {series.matches.map(({ matchInfo: info, matchScore: score }) => <div className="match-row" key={info.matchId}>
+            <a className="match-summary" href={`?matchId=${info.matchId}`}
+              onClick={(event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                onLoad(info.matchId);
+              }} aria-label={`Open ${info.team1.teamName} vs ${info.team2.teamName}, ${info.matchDesc}`}>
               <div className="match-meta muted">
                 <span>{info.matchDesc}</span>
                 <span className="format-badge">{info.matchFormat}</span>
@@ -117,8 +120,9 @@ export default function MatchList({ onLoad, tab, onTabChange }: {
                 <div><span>{info.team2.teamName}</span><strong className={score?.team2Score ? "" : "score-pending"}>{formatListedScore(score?.team2Score)}</strong></div>
               </div>
               <p className={`listed-status${info.state === "Complete" ? " complete" : ""}`}>{info.status}</p>
-            </div>
-          </a>)}
+            </a>
+            <MatchParStatus matchId={info.matchId} refresh={refresh} />
+          </div>)}
         </section>)}
       </div>
     </main>

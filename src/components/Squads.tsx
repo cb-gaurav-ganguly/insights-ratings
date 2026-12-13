@@ -8,7 +8,7 @@ import { SourceError } from "./SourceError";
 
 type SortKey = "order" | "rating";
 
-const SHOW_RATING_ACTIONS = false;
+const SHOW_RATING_ACTIONS = true;
 
 interface Props {
   inProgress: boolean;
